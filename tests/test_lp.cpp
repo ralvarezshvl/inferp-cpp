@@ -37,6 +37,14 @@ Constraint con(const ProbRows& p, char rel, double value) {
     return c;
 }
 
+// One ratio constraint, e.g. ratio(P(a), '=', 2, P(-a)) is P(a) = 2 * P(-a)
+Constraint ratio(const ProbRows& p, char rel, double factor, const ProbRows& q) {
+    Constraint c = con(p, rel, factor);
+    c.ratio = true;
+    c.q = q;
+    return c;
+}
+
 // Checks that the result is feasible with the expected min and max
 void checkBounds(const string& name, const Bounds& b, double expMin, double expMax) {
     bool ok = b.feasible && fabs(b.min - expMin) < 1e-9 && fabs(b.max - expMax) < 1e-9;
@@ -103,6 +111,30 @@ int main() {
                             {con(prob("0101", "1111"), '=', 0.5),
                              con(prob("0001", "1111"), '=', 0.1)}),
                 0.2, 0.2);
+
+    // Ratio: P(a) with P(a) = P(-a) -> 0.5
+    checkBounds("P(a) with P(a)=P(-a)",
+                solveBounds(prob("0101", "1111"),
+                            {ratio(prob("0101", "1111"), '=', 1, prob("1010", "1111"))}),
+                0.5, 0.5);
+
+    // Ratio with a factor: P(a) with P(a) = 2 * P(-a) -> 2/3
+    checkBounds("P(a) with P(a)=2*P(-a)",
+                solveBounds(prob("0101", "1111"),
+                            {ratio(prob("0101", "1111"), '=', 2, prob("1010", "1111"))}),
+                2.0 / 3, 2.0 / 3);
+
+    // Ratio inequality: P(a) with P(a) >= P(-a) -> [0.5, 1]
+    checkBounds("P(a) with P(a)>=P(-a)",
+                solveBounds(prob("0101", "1111"),
+                            {ratio(prob("0101", "1111"), '>', 1, prob("1010", "1111"))}),
+                0.5, 1);
+
+    // Ratio with a condition: P(b|a) with P(b|a) = 3 * P(-b|a) -> 0.75
+    checkBounds("P(b|a) with P(b|a)=3*P(-b|a)",
+                solveBounds(prob("0001", "0101"),
+                            {ratio(prob("0001", "0101"), '=', 3, prob("0100", "0101"))}),
+                0.75, 0.75);
 
     // No solution: P(a | -a) with P(a) = 1 (the condition -a has probability 0)
     checkInfeasible("P(a|-a) with P(a)=1",

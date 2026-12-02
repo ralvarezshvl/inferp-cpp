@@ -10,10 +10,14 @@ struct ProbRows {
 };
 
 // One known probability, e.g. P(a | I) = 0.2
+// or, if ratio is true, a comparison of two probabilities with the same
+// condition, e.g. P(a | I) = 2 * P(b | I)
 struct Constraint {
     ProbRows p;
     char rel;      // '=', '<' (<=) or '>' (>=)
-    double value;
+    double value;  // the number, or the factor in front of P(Y | Z) if ratio is true
+    bool ratio = false;  // true: P(X | Z) rel value * P(Y | Z)
+    ProbRows q;          // P(Y | Z), only used when ratio is true
 };
 
 // Result: min and max, or not feasible

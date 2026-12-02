@@ -24,24 +24,25 @@ FetchContent_MakeAvailable(highs)
 
 enable_testing()
 
-add_library(inferp_lp src/lp.cpp)
+# --- The two parts of the algorithm ---
+add_library(inferp_logic src/logic.cpp)                 # text -> truth-table rows
+target_include_directories(inferp_logic PUBLIC src)
+
+add_library(inferp_lp src/lp.cpp)                       # truth-table rows -> min and max
 target_include_directories(inferp_lp PUBLIC src)
 target_link_libraries(inferp_lp PUBLIC highs::highs)
 
-add_executable(test_lp src/test_lp.cpp)
+# --- The main program: inferP() and the examples ---
+add_executable(inferp src/main.cpp)
+target_link_libraries(inferp PRIVATE inferp_logic inferp_lp)
+
+# --- Tests (run all with ctest) ---
+add_executable(test_logic tests/test_logic.cpp)
+target_link_libraries(test_logic PRIVATE inferp_logic)
+add_test(NAME test_logic COMMAND test_logic)
+
+add_executable(test_lp tests/test_lp.cpp)
 target_link_libraries(test_lp PRIVATE inferp_lp)
 add_test(NAME test_lp COMMAND test_lp)
 
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/logic.cpp)
-    add_library(inferp_logic src/logic.cpp)
-    target_include_directories(inferp_logic PUBLIC src)
-
-    add_executable(test_logic src/test_logic.cpp)
-    target_link_libraries(test_logic PRIVATE inferp_logic)
-    add_test(NAME test_logic COMMAND test_logic)
-
-    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
-        add_executable(inferp src/main.cpp)
-        target_link_libraries(inferp PRIVATE inferp_logic inferp_lp)
-    endif()
-endif()
+add_test(NAME examples COMMAND inferp)                  # all examples must match R

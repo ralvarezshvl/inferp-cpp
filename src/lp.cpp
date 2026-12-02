@@ -2,6 +2,19 @@
 #include "Highs.h"
 #include <cmath>
 
+// From truth-table rows to the min and max of the target probability,
+// following inferP.R. The Charnes-Cooper trick turns a conditional target
+// P(X | Z) into a linear problem:
+//
+//   variables:  x_0 ... x_{n-1}  (one per truth-table row)  and  t
+//   objective:  sum  target.xz[k] * x_k                  (minimised, then maximised)
+//   row 0:      sum  x_k - t = 0
+//   row 1:      sum  target.z[k] * x_k = 1
+//   one row per constraint (see the loop in solveBounds)
+//   bounds:     x_k >= 0,  t >= 0
+//
+// An unconditional target has z = all ones, so the same setup works.
+// If there is no solution, the data contradict each other (NA in R).
 
 // Solves the problem once, to find the minimum or the maximum.
 // Returns false if there is no solution (the data contradict each other).
@@ -17,7 +30,7 @@ bool solveOnce(const HighsLp& lp, ObjSense sense, double& value) {
     highs.run();
 
     if (highs.getModelStatus() != HighsModelStatus::kOptimal) {
-        return false;  
+        return false;
     }
     value = highs.getInfo().objective_function_value;
     return true;
@@ -74,11 +87,17 @@ Bounds solveBounds(const ProbRows& target, const vector<Constraint>& constraints
     }
     addRow(lp, row, 1, 1);
 
-    // One row per constraint: P(X | Z) rel value  ->  sum (xz - value * z) x  rel  0
+    // One row per constraint:
+    //   P(X | Z) rel value            ->  sum (xz - value * z) x     rel  0
+    //   P(X | Z) rel value * P(Y | Z) ->  sum (xz - value * q.xz) x  rel  0
     for (const Constraint& c : constraints) {
         row.assign(n + 1, 0);
         for (int k = 0; k < n; k++) {
-            row[k] = c.p.xz[k] - c.value * c.p.z[k];
+            if (c.ratio) {
+                row[k] = c.p.xz[k] - c.value * c.q.xz[k];
+            } else {
+                row[k] = c.p.xz[k] - c.value * c.p.z[k];
+            }
         }
         if (c.rel == '=') {
             addRow(lp, row, 0, 0);
