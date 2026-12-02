@@ -56,8 +56,7 @@ bool atomValue(const Reader& r, const string& name) {
     return false;
 }
 
-bool readSentence(Reader& r);  // announced here, written in part 2.3
-
+bool readSentence(Reader& r);  
 // Reads the strongest level: an atom, a NOT (-) or a sentence in parentheses
 bool readBasic(Reader& r) {
     skipSpaces(r);
@@ -171,7 +170,6 @@ bool contains(const vector<string>& list, const string& name) {
     return false;
 }
 
-// Person A: sorted list of atoms in the expressions
 vector<string> findAtoms(const vector<string>& expressions) {
     vector<string> atoms;
     for (const string& sentence : expressions) {
@@ -193,7 +191,6 @@ vector<string> findAtoms(const vector<string>& expressions) {
     return atoms;
 }
 
-// Person A: P(event | cond) as truth-table rows (an empty cond means "always true")
 ProbRows makeProbRows(const string& event, const string& cond, const vector<string>& atoms) {
     if (atoms.size() > 20) {
         cerr << "Error: too many atoms (" << atoms.size() << "), the maximum is 20" << endl;

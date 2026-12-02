@@ -1,7 +1,7 @@
 #include "inferp.hpp"
 #include <iostream>
 
-bool evaluate(const string& text, const vector<string>& atoms, int row);  // written in logic.cpp
+bool evaluate(const string& text, const vector<string>& atoms, int row);  
 
 int passed = 0;  // number of checks that passed
 int failed = 0;  // number of checks that failed
@@ -81,7 +81,7 @@ int main() {
     checkProbRows({"a", "b"}, "a", "", "0101", "1111");
     checkProbRows({"a", "b"}, "b", "a", "0001", "0101");
 
-    // makeProbRows with the condition I as an atom, as in the R examples
+    // makeProbRows with the condition I as an atom
     checkProbRows({"I", "a", "b"}, "a", "I", "00010001", "01010101");
 
     cout << endl << passed << " checks passed, " << failed << " failed" << endl;

@@ -2,19 +2,6 @@
 #include "Highs.h"
 #include <cmath>
 
-// Person B: from truth-table rows to the min and max of the target probability.
-//
-// This follows inferP.R (lines 258-281 and 367-387). We use the Charnes-Cooper
-// trick so that a conditional target P(X | Z) becomes a linear problem:
-//
-//   variables:  x_0 ... x_{n-1}  (one per truth-table row)  and  t
-//   objective:  sum  target.xz[k] * x_k
-//   row 0:      sum  x_k  - t = 0
-//   row 1:      sum  target.z[k] * x_k = 1
-//   row 2+i:    sum (c.p.xz[k] - c.value * c.p.z[k]) * x_k   rel   0
-//   bounds:     x_k >= 0,  t >= 0
-//
-// An unconditional target simply has z = all ones, so the same setup works.
 
 // Solves the problem once, to find the minimum or the maximum.
 // Returns false if there is no solution (the data contradict each other).
@@ -30,7 +17,7 @@ bool solveOnce(const HighsLp& lp, ObjSense sense, double& value) {
     highs.run();
 
     if (highs.getModelStatus() != HighsModelStatus::kOptimal) {
-        return false;  // infeasible (or something else went wrong): R gives NA
+        return false;  
     }
     value = highs.getInfo().objective_function_value;
     return true;
@@ -51,7 +38,6 @@ void addRow(HighsLp& lp, const vector<double>& coeffs, double lower, double uppe
     lp.num_row_++;
 }
 
-// Person B: min and max of the target probability
 Bounds solveBounds(const ProbRows& target, const vector<Constraint>& constraints) {
     int n = (int)target.xz.size();  // number of truth-table rows
     int t = n;                      // index of the extra variable t
