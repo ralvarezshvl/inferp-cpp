@@ -1,0 +1,2 @@
+# EOL (End of Line) as LF instead of CRLF
+* text=auto eol=lf
